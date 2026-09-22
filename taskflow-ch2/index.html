@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow - Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="app-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand-title">TaskFlow</div>
+            <ul class="sidebar-menu">
+                <li><a href="#dashboard" class="active">📊 Dashboard</a></li>
+                <li><a href="#team">👥 Team Members</a></li>
+                <li><a href="#register">➕ Add Member</a></li>
+            </ul>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Sub Navigasi Atas -->
+            <nav class="top-nav">
+                <a href="#" class="active">Dashboard</a>
+                <a href="#">Tasks</a>
+                <a href="#">Team</a>
+                <a href="#">Reports</a>
+            </nav>
+
+            <!-- Header Greeting -->
+            <div class="header-greeting">
+                <div class="greeting-text">
+                    <h1>Good morning! 👋</h1>
+                    <p>Here's what's happening with your tasks and team today.</p>
+                </div>
+                <div class="system-badge">
+                    All systems ready
+                </div>
+            </div>
+
+            <!-- Kartu Statistik Grid -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="label">Total Team</div>
+                    <div class="value" id="statTotalTeam">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">In Progress</div>
+                    <div class="value">12</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Completed</div>
+                    <div class="value">8</div>
+                </div>
+            </div>
+
+            <!-- Form Tambah Member -->
+            <section id="register" class="card">
+                <h2>Tambah Member Baru</h2>
+                <form action="proses.php?action=create" method="POST">
+                    <div class="form-group">
+                        <label for="name">NAMA LENGKAP</label>
+                        <input type="text" id="name" name="name" placeholder="Masukkan nama..." required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">EMAIL</label>
+                        <input type="email" id="email" name="email" placeholder="contoh@example.com" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="role">ROLE / JABATAN</label>
+                        <select id="role" name="role">
+                            <option value="Developer">Developer</option>
+                            <option value="Designer">Designer</option>
+                            <option value="UI/UX Designer">UI/UX Designer</option>
+                            <option value="Project Manager">Project Manager</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tasks">TOTAL TASKS</label>
+                        <input type="number" id="tasks" name="tasks" min="0" value="0" required>
+                    </div>
+
+                    <div class="form-group checkbox-group">
+                        <input type="checkbox" id="status" name="status" value="Active" checked>
+                        <label for="status" style="margin: 0; font-size: 0.85rem; color: var(--text-primary);">Set sebagai Active Member</label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" style="margin-top: 0.5rem;">+ Tambah Member</button>
+                </form>
+            </section>
+
+            <!-- Tabel Data Member -->
+            <section id="team" class="card">
+                <h2>Team Members</h2>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nama</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th>Tasks</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            <!-- Data dipanggil dari PHP via Fetch JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        fetch('proses.php?action=read')
+            .then(res => res.json())
+            .then(data => {
+                let tbody = document.getElementById('tableBody');
+                document.getElementById('statTotalTeam').innerText = data.length;
+
+                data.forEach(m => {
+                    let badgeClass = m.status === 'Active' ? 'badge-active' : 'badge-inactive';
+                    let row = `<tr>
+                        <td>${m.id}</td>
+                        <td><b>${m.name}</b></td>
+                        <td>${m.email}</td>
+                        <td>${m.role}</td>
+                        <td><span class="badge ${badgeClass}">${m.status}</span></td>
+                        <td>${m.tasks} tasks</td>
+                        <td>
+                            <a href="edit.html?id=${m.id}&name=${encodeURIComponent(m.name)}&email=${encodeURIComponent(m.email)}&role=${encodeURIComponent(m.role)}&tasks=${m.tasks}&status=${m.status}" class="btn btn-edit">Edit</a>
+                            <a href="proses.php?action=delete&id=${m.id}" onclick="return confirm('Hapus data ini?')" class="btn btn-danger">Hapus</a>
+                        </td>
+                    </tr>`;
+                    tbody.innerHTML += row;
+                });
+            });
+    </script>
+
+</body>
+</html>
