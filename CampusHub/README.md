@@ -21,6 +21,45 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
+## CampusHub API (Postman)
+
+Set up the database and demo accounts/events:
+
+```powershell
+php artisan migrate --seed
+php artisan serve --host 127.0.0.1 --port 8001
+```
+
+Port `8001` is used because `8000` may already be occupied by another local app. Import [`postman/CampusHub.postman_collection.json`](./postman/CampusHub.postman_collection.json) into Postman. The collection's `baseUrl` is already set to `http://127.0.0.1:8001`; run its requests in order.
+
+Demo accounts:
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Student | `student@campushub.com` | `student123` |
+| Admin | `admin@campushub.com` | `admin123` |
+
+Available endpoints:
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| `POST` | `/api/login` | Public; returns a Sanctum bearer token |
+| `GET` | `/api/events?search=AI` | Public |
+| `GET` | `/api/registrations` | Bearer token |
+| `POST` | `/api/registrations` | Bearer token; JSON: `event_id`, `quantity` |
+| `DELETE` | `/api/registrations/{id}` | Bearer token; own registration only |
+| `POST` | `/api/events/{id}/comments` | Bearer token; JSON: `content`, `rating` (1-5) |
+| `GET` | `/api/admin/stats` | Admin bearer token |
+| `POST` | `/api/logout` | Bearer token |
+
+The collection checks successful responses and expected error cases: `401` without a token, `403` for non-admin stats access, `409` for duplicate registration, and `201` for registration/comment creation. HTML tags in comment content are removed before saving.
+
+Run the API feature tests with:
+
+```powershell
+php artisan test tests\Feature\ApiTest.php
+```
+
 ## Learning Laravel
 
 Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.

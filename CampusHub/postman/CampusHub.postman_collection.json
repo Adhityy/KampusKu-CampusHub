@@ -1,0 +1,277 @@
+{
+  "info": {
+    "_postman_id": "51f880f0-1190-4c8c-885b-c5d6a720b213",
+    "name": "CampusHub API",
+    "description": "Smoke tests for CampusHub. Start the Laravel server, import this collection, then run requests in order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8001" },
+    { "key": "studentEmail", "value": "student@campushub.com" },
+    { "key": "studentPassword", "value": "student123" },
+    { "key": "adminEmail", "value": "admin@campushub.com" },
+    { "key": "adminPassword", "value": "admin123" },
+    { "key": "token", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "eventId", "value": "1" },
+    { "key": "registrationId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1 - Login student",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{studentEmail}}\",\"password\":\"{{studentPassword}}\"}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/login"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+            "const body = pm.response.json();",
+            "pm.test('Response contains bearer token and student user', function () { pm.expect(body.token).to.be.a('string'); pm.expect(body.token_type).to.eql('Bearer'); pm.expect(body.user.role).to.eql('student'); });",
+            "pm.collectionVariables.set('token', body.token);"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "2 - List events",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/events"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+            "pm.test('Response is a list of events', function () { pm.expect(pm.response.json()).to.be.an('array'); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "3 - Search events",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/events?search=AI"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Search returns matching event', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()[0].title).to.include('AI'); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "4 - Register without token (expected 401)",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"event_id\":{{eventId}},\"quantity\":1}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/registrations"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Unauthenticated request returns 401', function () { pm.response.to.have.status(401); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "5 - Register for event",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"event_id\":{{eventId}},\"quantity\":1}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/registrations"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Registration returns 201 Created', function () { pm.response.to.have.status(201); });",
+            "const body = pm.response.json();",
+            "pm.test('Registration response includes ticket and event', function () { pm.expect(body.ticket_code).to.be.a('string'); pm.expect(body.event.id).to.eql(Number(pm.collectionVariables.get('eventId'))); });",
+            "pm.collectionVariables.set('registrationId', body.id);"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "6 - Duplicate registration (expected 409)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"event_id\":{{eventId}},\"quantity\":1}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/registrations"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Duplicate registration returns 409 Conflict', function () { pm.response.to.have.status(409); });",
+            "pm.test('Response explains duplicate registration', function () { pm.expect(pm.response.json().message).to.include('already registered'); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "7 - Add event comment (HTML is removed)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"content\":\"<img src=x onerror=alert(1)>Great event!\",\"rating\":5}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/events/{{eventId}}/comments"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Comment returns 201 Created', function () { pm.response.to.have.status(201); });",
+            "pm.test('HTML tags are removed and rating is retained', function () { pm.expect(pm.response.json().content).to.eql('Great event!'); pm.expect(pm.response.json().rating).to.eql(5); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "8 - Admin stats as student (expected 403)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/api/admin/stats"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Student is forbidden from admin stats', function () { pm.response.to.have.status(403); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "9 - Login admin",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{adminEmail}}\",\"password\":\"{{adminPassword}}\"}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/login"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Admin login returns 200', function () { pm.response.to.have.status(200); });",
+            "const body = pm.response.json();",
+            "pm.test('Logged-in user is admin', function () { pm.expect(body.user.role).to.eql('admin'); });",
+            "pm.collectionVariables.set('adminToken', body.token);"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "10 - Admin stats as admin",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/admin/stats"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Admin stats returns 200', function () { pm.response.to.have.status(200); });",
+            "pm.test('Stats response has expected counters', function () { pm.expect(pm.response.json()).to.have.keys('events', 'users', 'registrations', 'comments'); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "11 - Cancel registration",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/api/registrations/{{registrationId}}"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Cancellation returns 200', function () { pm.response.to.have.status(200); });",
+            "pm.test('Registration status is cancelled', function () { pm.expect(pm.response.json().registration.status).to.eql('cancelled'); });"
+          ]
+        }
+      }]
+    }
+  ]
+}
