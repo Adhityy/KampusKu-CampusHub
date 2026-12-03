@@ -1,0 +1,60 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+/* === LIGHT THEME (default) === */
+:root {
+    --bg-primary: #fdf8f6;
+    --bg-secondary: #ffffff;
+    --bg-tertiary: #fef3f0;
+    --text-primary: #2c3e50;
+    --text-secondary: #64748b;
+    --border-color: #f4e4df;
+    --accent: #e74c3c;
+    --accent-light: #fdecea;
+    --accent-hover: #c0392b;
+    --shadow-sm: 0 2px 6px rgba(231, 76, 60, 0.06);
+    --shadow-md: 0 4px 12px rgba(231, 76, 60, 0.1);
+    --success: #10b981;
+    --danger: #e74c3c;
+}
+
+/* === DARK THEME === */
+[data-theme="dark"] {
+    --bg-primary: #1a1414;
+    --bg-secondary: #2c2424;
+    --bg-tertiary: #3d3131;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --border-color: #3d3131;
+    --accent: #e74c3c;
+    --accent-light: #4a2823;
+    --accent-hover: #ff6b5b;
+    --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+    --success: #34d399;
+    --danger: #f87171;
+}
+
+/* === COMPACT MODE === */
+[data-compact="true"] {
+    --space-unit: 0.5;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}
+
+body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+[data-fontsize="small"] { font-size: 12px; }
+[data-fontsize="medium"] { font-size: 14px; }
+[data-fontsize="large"] { font-size: 16px; }
